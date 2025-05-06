@@ -57,55 +57,55 @@ api     →     core
 <br/>
 
 ### DTO -> Entity 변환 방법 중 3가지
-1. `api` 모듈 내부에서 처리 (DTO 클래스 내부나 Service에 변환 메서드 구현)
-```java
-// api 모듈
-package com.shop.api.model;
+1. `api` 모듈 내부에서 처리
+  1) (DTO 클래스 내부나 Service에 변환 메서드 구현)
+    ```java
+    // api 모듈
+    package com.shop.api.model;
 
-public record ProductDto(String name, int price, String category) {
-    public Product toEntity() {
-        return Product.builder()
-                .name(name)
-                .price(price)
-                .category(category)
-                .build();
+    public record ProductDto(String name, int price, String category) {
+        public Product toEntity() {
+            return Product.builder()
+                    .name(name)
+                    .price(price)
+                    .category(category)
+                    .build();
+        }
     }
-}
-```
-하지만 이건 DTO가 도메인을 알아야 하므로, 구조적으로 의존성 역전이 어긋납니다.
-→ 따라서 이 방식은 작은 프로젝트나 내부 전용용 API에서만 제한적으로 사용합니다.
-규모가 커질수록 지양합니다.
+    ```
+    하지만 이건 DTO가 도메인을 알아야 하므로, 구조적으로 의존성 역전이 어긋납니다. <br/>
+    → 따라서 이 방식은 작은 프로젝트나 내부 전용용 API에서만 제한적으로 사용합니다. <br/>
+    규모가 커질수록 지양합니다.
 
-또는 Service 클래스에서 변환할 수도 있습니다. **(가장 흔한 방식)**
-- 장점
-  - 변환 위치가 명확함
-  - 불필요하게 Mapper 클래스를 만들지 않아도 됨 (간단한 프로젝트나 초기 단계에서 선호)
-```java
-Product product = Product.builder()
-        .name(dto.name())
-        .price(dto.price())
-        .category(dto.category())
-        .build();
-```
+  2) Service 클래스에서 변환 **(가장 흔한 방식)**
+    - 변환 위치가 명확함
+    - 불필요하게 Mapper 클래스를 만들지 않아도 됨 (간단한 프로젝트나 초기 단계에서 선호)
+    ```java
+    Product product = Product.builder()
+            .name(dto.name())
+            .price(dto.price())
+            .category(dto.category())
+            .build();
+    ```
 
 2. Mapper 또는 Assembler 분리 (복잡하거나 규모 있는 프로젝트)
-`ProductMapper` 클래스 생성
-```java
-@Component
-public class ProductMapper {
-    public Product toEntity(ProductDto dto) {
-        return Product.builder()
-                .name(dto.name())
-                .price(dto.price())
-                .category(dto.category())
-                .build();
-    }
+  `ProductMapper` 클래스 생성
+  ```java
+  @Component
+  public class ProductMapper {
+      public Product toEntity(ProductDto dto) {
+          return Product.builder()
+                  .name(dto.name())
+                  .price(dto.price())
+                  .category(dto.category())
+                  .build();
+      }
 
-    public ProductDto toDto(Product entity) {
-        return new ProductDto(entity.getName(), entity.getPrice(), entity.getCategory());
-    }
-}
-```
+      public ProductDto toDto(Product entity) {
+          return new ProductDto(entity.getName(), entity.getPrice(), entity.getCategory());
+      }
+  }
+  ```
 Service에서 사용:
 ```java
 Product product = productMapper.toEntity(dto);

@@ -57,8 +57,19 @@ api     →     core
 <br/>
 
 ### DTO -> Entity 변환 방법 중 3가지
-1. `api` 모듈 내부에서 처리
-   1) DTO 클래스 내부에 변환 메서드 구현
+1. `api` 모듈 내부에서 처리 (2가지 방법)
+   1) Service 클래스에서 변환 **(가장 흔한 방식)**
+    - 변환 위치가 명확함
+    - 불필요하게 Mapper 클래스를 만들지 않아도 됨 (간단한 프로젝트나 초기 단계에서 선호)
+    ```java
+    Product product = Product.builder()
+            .name(dto.name())
+            .price(dto.price())
+            .category(dto.category())
+            .build();
+    ```
+
+   2) DTO 클래스 내부에 변환 메서드 구현 (지양하는 방법)
     ```java
     // api 모듈
     package com.shop.api.model;
@@ -77,43 +88,39 @@ api     →     core
    → 따라서 이 방식은 작은 프로젝트나 내부 전용용 API에서만 제한적으로 사용합니다. <br/>
    규모가 커질수록 지양합니다.
 
-   2) Service 클래스에서 변환 **(가장 흔한 방식)**
-    - 변환 위치가 명확함
-    - 불필요하게 Mapper 클래스를 만들지 않아도 됨 (간단한 프로젝트나 초기 단계에서 선호)
-    ```java
-    Product product = Product.builder()
-            .name(dto.name())
-            .price(dto.price())
-            .category(dto.category())
-            .build();
-    ```
+<br/>
 
 2. Mapper 또는 Assembler 분리 (복잡하거나 규모 있는 프로젝트)
-  `ProductMapper` 클래스 생성
-  ```java
-  @Component
-  public class ProductMapper {
-      public Product toEntity(ProductDto dto) {
-          return Product.builder()
-                  .name(dto.name())
-                  .price(dto.price())
-                  .category(dto.category())
-                  .build();
-      }
 
-      public ProductDto toDto(Product entity) {
-          return new ProductDto(entity.getName(), entity.getPrice(), entity.getCategory());
-      }
-  }
-  ```
-Service에서 사용:
-```java
-Product product = productMapper.toEntity(dto);
-```
-장점
 - DTO 변환 로직이 분리되어 SRP(Single Responsibility Principle) 충족
 - 테스트, 재사용, 유지보수 용이
 - 특히 DTO 구조가 복잡해질수록 효과적
+
+   <br/>
+
+  `ProductMapper` 클래스 생성
+   ```java
+   @Component
+   public class ProductMapper {
+       public Product toEntity(ProductDto dto) {
+           return Product.builder()
+                   .name(dto.name())
+                   .price(dto.price())
+                   .category(dto.category())
+                   .build();
+       }
+
+       public ProductDto toDto(Product entity) {
+           return new ProductDto(entity.getName(), entity.getPrice(), entity.getCategory());
+       }
+   }
+   ```
+   Service에서 사용:
+   ```java
+   Product product = productMapper.toEntity(dto);
+   ```
+
+<br/>
 
 3. `MapStruct`
 - `@Mapper` 인터페이스를 정의하면, 컴파일 시점에 구현 클래스가 자동 생성됩니다.
